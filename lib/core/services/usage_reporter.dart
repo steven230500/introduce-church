@@ -5,14 +5,6 @@ import '../config/app_version.dart';
 
 /// Tells the Introduce server that a copy of the app is in use.
 ///
-/// Sent when the presenter opens and once a day while it stays open, with a
-/// random id for this computer, the version and the system. The server works
-/// out the country from the address and keeps only the country. It is what
-/// answers "how many churches use this, and where", and nothing more: there
-/// is no record of what anyone does in the app.
-///
-/// A report that cannot be sent is dropped. Counting is not worth a retry
-/// queue, and nothing an operator does may wait for it.
 class UsageReporter {
   UsageReporter({
     required Future<void> Function(Map<String, dynamic> body) send,
@@ -30,6 +22,17 @@ class UsageReporter {
   final String _platform;
   final Duration every;
   Timer? _timer;
+  Future<void> _pending = Future.value();
+  bool _launched = false;
+
+  void launch() {
+    if (_launched) return;
+    _launched = true;
+    unawaited(_enqueue('app_launch'));
+  }
+
+  void signupStarted() => unawaited(_enqueue('signup_started'));
+  void signupCompleted() => unawaited(_enqueue('signup_completed'));
 
   void start() {
     if (_timer != null) return;
@@ -42,14 +45,25 @@ class UsageReporter {
     _timer = null;
   }
 
-  Future<void> reportOpened() async {
+  Future<void> reportOpened() => _enqueue('app_open');
+
+  Future<void> _enqueue(String name) => _pending = _pending.then((_) => _report(name));
+
+  Future<void> _report(String name) async {
     try {
-      await _send({
-        'name': 'app_open',
+      final body = {
+        'name': name,
         'platform': _platform,
         'app_version': version,
         'install_id': await _installId(),
-      });
+      };
+      try {
+        await _send(body);
+      } catch (_) {
+        if (name == 'app_open') return;
+        await Future<void>.delayed(const Duration(seconds: 3));
+        await _send(body);
+      }
     } catch (_) {
       // Offline, or the server is down: this copy is counted next time.
     }

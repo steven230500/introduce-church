@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../../../core/api/session.dart';
+import '../../../../../../core/services/usage_reporter.dart';
 import '../../repository/repository.dart';
 
 part 'state.dart';
@@ -77,7 +78,11 @@ class LoginModel extends Equatable {
 }
 
 class LoginCubit extends Cubit<LoginState> {
-  LoginCubit(this._repository) : super(const LoginIdleState());
+  LoginCubit(this._repository, {UsageReporter? usage})
+    : _usage = usage,
+      super(const LoginIdleState());
+
+  final UsageReporter? _usage;
 
   final LoginRepository _repository;
 
@@ -97,6 +102,7 @@ class LoginCubit extends Cubit<LoginState> {
   /// operator already typed.
   void toggleMode() {
     final model = _model;
+    if (!model.isRegistering) _usage?.signupStarted();
     _update(
       model.copyWith(
         mode: model.isRegistering ? LoginMode.signIn : LoginMode.register,
@@ -123,6 +129,7 @@ class LoginCubit extends Cubit<LoginState> {
               displayName: name.isEmpty ? null : name,
             )
           : await _repository.signIn(email: email, password: model.password);
+      if (model.isRegistering) _usage?.signupCompleted();
       emit(LoginSuccessState(model, hasOrg: result.hasOrg));
     } catch (e) {
       emit(LoginErrorState(model, e));

@@ -6,27 +6,27 @@ import 'package:path_provider/path_provider.dart';
 import '../utils/new_id.dart';
 
 class AppPrefsService {
-  Map<String, dynamic>? _cache;
+  Future<Map<String, dynamic>>? _cache;
 
   Future<File> get _file async {
     final dir = await getApplicationSupportDirectory();
     return File(p.join(dir.path, 'prefs.json'));
   }
 
-  Future<Map<String, dynamic>> _read() async {
-    if (_cache != null) return _cache!;
+  Future<Map<String, dynamic>> _read() => _cache ??= _load();
+
+  Future<Map<String, dynamic>> _load() async {
     try {
       final f = await _file;
-      if (!await f.exists()) return _cache = {};
-      _cache = jsonDecode(await f.readAsString()) as Map<String, dynamic>;
-      return _cache!;
+      if (!await f.exists()) return {};
+      return jsonDecode(await f.readAsString()) as Map<String, dynamic>;
     } catch (_) {
-      return _cache = {};
+      return {};
     }
   }
 
   Future<void> _write(Map<String, dynamic> data) async {
-    _cache = data;
+    _cache = Future.value(data);
     final f = await _file;
     await f.writeAsString(jsonEncode(data));
   }

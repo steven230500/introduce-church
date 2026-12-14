@@ -2,6 +2,29 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:introduce_church/core/services/usage_reporter.dart';
 
 void main() {
+  testWidgets('launch retries once without duplicating rebuilds or reordering signup', (
+    tester,
+  ) async {
+    final sent = <String>[];
+    final reporter = UsageReporter(
+      send: (body) async {
+        sent.add(body['name'] as String);
+        if (sent.length == 1) throw Exception('offline');
+      },
+      installId: () async => 'id',
+    );
+    reporter
+      ..launch()
+      ..launch()
+      ..signupStarted()
+      ..signupCompleted();
+    await tester.pump();
+    expect(sent, ['app_launch']);
+    await tester.pump(const Duration(seconds: 3));
+    await reporter.reportOpened();
+    expect(sent, ['app_launch', 'app_launch', 'signup_started', 'signup_completed', 'app_open']);
+  });
+
   test('an opened copy says only its id, version and system', () async {
     final sent = <Map<String, dynamic>>[];
     final reporter = UsageReporter(

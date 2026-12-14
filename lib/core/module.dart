@@ -53,7 +53,11 @@ class CoreModule extends Module {
     i.addLazySingleton<UpdateChecker>(() => UpdateChecker());
     i.addLazySingleton<UsageReporter>(
       () => UsageReporter(
-        send: (body) => Modular.get<ApiClient>().post<void>('/events', data: body),
+        send: (body) => Modular.get<ApiClient>().post<void>(
+          '/events',
+          data: body,
+          authenticated: body['name'] == 'app_open',
+        ),
         installId: Modular.get<AppPrefsService>().installId,
       ),
     );

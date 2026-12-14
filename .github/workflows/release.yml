@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   macos:
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
 
@@ -136,6 +136,14 @@ jobs:
       - name: Write the release notes
         run: |
           cat > NOTES.md <<'NOTES'
+          ## Novedades
+
+          Introduce ahora cuenta aperturas antes del inicio de sesión, pasos del registro y regresos al presentador mediante un identificador aleatorio por instalación. Estos eventos no incluyen el contenido del formulario. [Privacidad](https://introducechurch.com/privacidad/)
+
+          ## What's new
+
+          Introduce now measures launches before sign-in, sign-up steps and returns to the presenter using a random installation ID. These events exclude form contents. [Privacy](https://introducechurch.com/en/privacy/)
+
           ## Instalar en Mac
 
           1. Descargar `Introduce-macOS-….zip` y descomprimirlo.

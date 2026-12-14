@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:introduce_church/core/api/api_client.dart';
+import 'package:introduce_church/core/services/usage_reporter.dart';
 import 'package:introduce_church/modules/auth/children/login/presenter/cubit/cubit.dart';
 import 'package:introduce_church/modules/auth/children/login/repository/repository.dart';
 
@@ -92,6 +93,32 @@ void main() {
   });
 
   group('registering', () {
+    test('reports the form and successful creation only, without form data', () async {
+      final events = <Map<String, dynamic>>[];
+      final usage = UsageReporter(
+        send: (body) async => events.add(body),
+        installId: () async => 'id',
+      );
+      await cubit.close();
+      cubit = LoginCubit(repo, usage: usage);
+      fillSignIn();
+      cubit.toggleMode();
+      cubit.onConfirmPasswordChanged('clave-segura-123');
+      repo.failWith = Exception('rejected');
+      await cubit.submit();
+      repo.failWith = null;
+      await cubit.submit();
+      await usage.reportOpened();
+      expect(events.map((body) => body['name']), [
+        'signup_started',
+        'signup_completed',
+        'app_open',
+      ]);
+      for (final body in events) {
+        expect(body.keys, unorderedEquals(['name', 'platform', 'app_version', 'install_id']));
+      }
+    });
+
     test('needs both passwords to match', () {
       cubit.toggleMode();
       cubit.onEmailChanged('nuevo@iglesia.test');

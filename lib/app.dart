@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_modular/flutter_modular.dart';
 import 'core/services/locale_controller.dart';
+import 'core/services/usage_reporter.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_dimens.dart';
 import 'l10n/l10n.dart';
@@ -12,6 +13,7 @@ class App extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final locale = Modular.get<LocaleController>();
+    Modular.get<UsageReporter>().launch();
 
     // The whole app rebuilds when the language changes, which is the point:
     // every string below this comes from the chosen one.
