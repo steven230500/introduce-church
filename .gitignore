@@ -51,6 +51,8 @@ app.*.map.json
 
 # Packaged release builds (large binaries, rebuilt by `make dist-mac`)
 /dist/
+/Introduce-macOS-*.dmg
+/Introduce-Windows-Setup-*.exe
 
 # Flutter run logs
 flutter_*.log

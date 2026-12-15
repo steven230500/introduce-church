@@ -73,11 +73,14 @@ jobs:
           # --symlinks, or the frameworks inside the bundle are copied rather
           # than linked and macOS refuses to open it.
           zip -r --symlinks "$GITHUB_WORKSPACE/Introduce-macOS-${version}.zip" Introduce.app
+          bash "$GITHUB_WORKSPACE/tool/package-macos.sh" Introduce.app "$GITHUB_WORKSPACE/Introduce-macOS-${version}.dmg"
 
       - uses: actions/upload-artifact@v4
         with:
           name: macos
-          path: Introduce-macOS-*.zip
+          path: |
+            Introduce-macOS-*.zip
+            Introduce-macOS-*.dmg
 
   # Published as a beta. The Mac release does not wait for it to succeed.
   windows:
@@ -111,17 +114,16 @@ jobs:
         shell: pwsh
         run: |
           $version = "$env:GITHUB_REF_NAME".TrimStart('v')
-          New-Item -ItemType Directory -Path dist/Introduce | Out-Null
-          Copy-Item -Recurse build/windows/x64/runner/Release/* dist/Introduce/
-          foreach ($dll in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') {
-            Copy-Item "$env:WINDIR/System32/$dll" dist/Introduce/
-          }
+          if ($env:GITHUB_REF_TYPE -ne 'tag') { $version = '0.0.0' }
+          ./tool/package-windows.ps1 -Version $version
           Compress-Archive -Path dist/Introduce -DestinationPath "Introduce-Windows-$version.zip"
 
       - uses: actions/upload-artifact@v4
         with:
           name: windows
-          path: Introduce-Windows-*.zip
+          path: |
+            Introduce-Windows-*.zip
+            Introduce-Windows-Setup-*.exe
 
   publish:
     needs: [macos, windows]
@@ -146,7 +148,7 @@ jobs:
 
           ## Instalar en Mac
 
-          1. Descargar `Introduce-macOS-….zip` y descomprimirlo.
+          1. Descargar y abrir `Introduce-macOS-….dmg`.
           2. Arrastrar `Introduce.app` a Aplicaciones.
           3. Abrirla. macOS avisa que no puede verificarla: **Listo**.
           4. **Ajustes del Sistema → Privacidad y seguridad**, bajar hasta el
@@ -170,10 +172,9 @@ jobs:
           Si algo no funciona, cuéntanos en
           [Issues](https://github.com/steven230500/introduce-church/issues).
 
-          1. Descargar `Introduce-Windows-….zip` y descomprimirlo.
-          2. Abrir la carpeta `Introduce` y ejecutar `Introduce.exe`.
-          3. Si Windows avisa que protegió tu PC: **Más información →
-             Ejecutar de todas formas**. La app todavía no está firmada.
+          1. Descargar y abrir `Introduce-Windows-Setup-….exe`.
+          2. Seguir el asistente y abrir Introduce desde Inicio.
+             El instalador aún no tiene firma de editor y Windows puede mostrar una advertencia.
 
           Windows 10 u 11, 64 bits.
           NOTES
@@ -183,7 +184,7 @@ jobs:
 
           ## Installing
 
-          **Mac:** unzip, drag `Introduce.app` to Applications and open it. When
+          **Mac:** open the DMG, drag `Introduce.app` to Applications and open it. When
           macOS says it cannot verify the app, go to **System Settings → Privacy &
           Security** and click **Open Anyway**. Only the first time: the app is
           not signed with an Apple certificate yet.
@@ -192,9 +193,8 @@ jobs:
           if ls dist/Introduce-Windows-*.zip >/dev/null 2>&1; then
             cat >> NOTES.md <<'NOTES'
 
-          **Windows (beta):** unzip and run
-          `Introduce.exe` inside the `Introduce` folder. If Windows says it
-          protected your PC, click **More info → Run anyway**.
+          **Windows (beta):** run `Introduce-Windows-Setup-….exe`, follow the wizard
+          and open Introduce from Start. Windows may warn that the installer is unsigned.
           NOTES
           fi
 
@@ -202,7 +202,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" dist/*.zip \
+          gh release create "${GITHUB_REF_NAME}" dist/* \
             --repo "${{ github.repository }}" \
             --title "Introduce ${GITHUB_REF_NAME}" \
             --notes-file NOTES.md
